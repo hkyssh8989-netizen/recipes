@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>담다리빙 매출 대시보드 · 2026년 9~11월</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f6f6f4; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --wash:rgba(11,11,11,.04);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --up:#006c10; --down:#c22f30; --neutral:#d9d9d9;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --border:rgba(255,255,255,.10); --wash:rgba(255,255,255,.05);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+    --up:#53c556; --down:#eb6263; --neutral:#3a3a3a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 64px}
+header h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0;color:var(--ink2);font-size:13.5px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--wash);border:1px solid var(--border);color:var(--ink2);margin-right:6px}
+h2{font-size:18px;margin:40px 0 4px}
+h2 + .sub{color:var(--ink2);font-size:13.5px;margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+.card h3{font-size:15px;margin:0 0 2px}
+.card .desc{color:var(--ink2);font-size:13px;margin:0 0 12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:22px}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .label{color:var(--ink2);font-size:13px}
+.kpi .val{font-size:27px;font-weight:700;margin:2px 0 2px;letter-spacing:-.02em}
+.kpi .val small{font-size:15px;font-weight:600;margin-left:2px}
+.kpi .foot{font-size:12.5px;color:var(--ink2)}
+.delta{font-weight:600}
+.delta.up{color:var(--up)} .delta.down{color:var(--down)}
+.insights{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.insights li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--wash)}
+.insights .ic{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--surface);border:1px solid var(--border)}
+.insights b{font-weight:650}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink2);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.line{height:2px;width:14px;border-radius:2px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:inherit}
+.chart{position:relative}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th{color:var(--ink2);font-weight:600;font-size:12.5px}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:var(--wash)}
+.tablewrap{overflow-x:auto}
+.sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:0}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--wash);border:1px solid var(--border)}
+#tip{position:fixed;pointer-events:none;z-index:10;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.5;opacity:0;transition:opacity .08s;max-width:260px;font-variant-numeric:tabular-nums}
+#tip .t{font-weight:650;margin-bottom:3px}
+#tip .r{display:flex;justify-content:space-between;gap:14px}
+#tip .r span:first-child{color:var(--ink2)}
+.hit{cursor:default}
+.note{font-size:12.5px;color:var(--ink2);margin-top:28px;line-height:1.7}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--ink2);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>담다리빙 매출 대시보드</h1>
+    <p><span class="badge">2026년 9월 1일 ~ 11월 30일</span><span class="badge">취소·반품 제외</span><span class="badge">배송비 제외</span>단위: 원 · 수수료율·원가는 가정값 · 가상 데이터</p>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <h2>한눈에 보는 요약</h2>
+  <p class="sub">숫자를 하나하나 보지 않아도 되도록, 3개월 데이터에서 눈에 띄는 점만 골랐습니다.</p>
+  <div class="card"><ul class="insights" id="insights"></ul></div>
+
+  <h2>월별 흐름</h2>
+  <p class="sub">매출이 어디로 나가고 얼마가 남는지, 그리고 날마다 얼마나 팔렸는지 봅니다.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>월별 매출 구성</h3>
+      <p class="desc">막대 전체 높이 = 매출. 상품 원가와 채널 수수료를 빼고 남은 부분이 마진입니다.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>마진</span><span><i style="background:var(--s2)"></i>채널 수수료</span><span><i style="background:var(--s3)"></i>상품 원가</span></div>
+      <div class="chart" id="c-month"></div>
+    </div>
+    <div class="card">
+      <h3>일별 매출</h3>
+      <p class="desc">막대 = 하루 매출, 선 = 최근 7일 평균. 들쭉날쭉한 날보다 선의 방향을 보세요.</p>
+      <div class="legend"><span><i style="background:var(--s1);opacity:.35"></i>일 매출</span><span><i class="line" style="background:var(--s1)"></i>7일 평균</span></div>
+      <div class="chart" id="c-daily"></div>
+    </div>
+  </div>
+
+  <h2>판매 채널</h2>
+  <p class="sub">어디서 많이 팔리는지, 그리고 수수료를 떼고 나면 어디가 더 남는지 비교합니다.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>채널별 월 매출</h3>
+      <p class="desc">같은 채널끼리 9월 → 11월 변화를 비교해 보세요.</p>
+      <div class="legend" id="lg-ch"></div>
+      <div class="chart" id="c-ch"></div>
+    </div>
+    <div class="card">
+      <h3>채널별 100원어치 팔면 남는 돈</h3>
+      <p class="desc">매출 100원 기준으로 원가·수수료를 빼고 남는 마진입니다.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>마진</span><span><i style="background:var(--s2)"></i>채널 수수료</span><span><i style="background:var(--s3)"></i>상품 원가</span></div>
+      <div class="chart" id="c-chm"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>채널 상세</h3>
+    <p class="desc">취소·반품률 = 취소·반품 금액 ÷ (매출 + 취소·반품 금액)</p>
+    <div class="tablewrap"><table id="t-ch"></table></div>
+  </div>
+
+  <h2>상품</h2>
+  <p class="sub">무엇이 많이 팔리는지와 무엇이 많이 남는지는 다를 수 있습니다.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>상품별 3개월 매출</h3>
+      <p class="desc">매출 순. 오른쪽 숫자는 마진율(매출 중 남는 비율)입니다.</p>
+      <div class="chart" id="c-prod"></div>
+    </div>
+    <div class="card">
+      <h3>카테고리별 매출</h3>
+      <p class="desc">상품을 종류별로 묶은 3개월 합계입니다.</p>
+      <div class="chart" id="c-cat"></div>
+      <h3 style="margin-top:22px">인기 향·색상 옵션 (판매 수량)</h3>
+      <p class="desc">'기본' 옵션 상품은 제외했습니다.</p>
+      <div class="chart" id="c-opt"></div>
+    </div>
+  </div>
+
+  <h2>고객과 주문 시간</h2>
+  <p class="sub">누가, 어디서, 언제 주문하는지 봅니다.</p>
+  <div class="grid g3">
+    <div class="card">
+      <h3>신규 vs 재구매 주문</h3>
+      <p class="desc">월별 주문 수 중 재구매 고객 비중</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>신규</span><span><i style="background:var(--s2)"></i>재구매</span></div>
+      <div class="chart" id="c-mem"></div>
+    </div>
+    <div class="card">
+      <h3>지역별 매출</h3>
+      <p class="desc">상위 8개 지역, 나머지는 '기타'</p>
+      <div class="chart" id="c-reg"></div>
+    </div>
+    <div class="card">
+      <h3>요일 · 시간대별 매출</h3>
+      <p class="desc">색이 진할수록 매출이 많은 시간대</p>
+      <div class="chart" id="c-heat"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>월별 숫자 표</h3>
+    <p class="desc">위 차트에 쓰인 원본 숫자입니다.</p>
+    <div class="tablewrap"><table id="t-month"></table></div>
+    <details><summary>상품별 숫자 표 펼치기</summary><div class="tablewrap"><table id="t-prod"></table></div></details>
+  </div>
+
+  <p class="note">
+    · <b>마진</b> = 매출 − 채널 수수료 − 상품 원가. 광고비·택배비·포장비·인건비는 빼지 않은 값이라 실제 이익은 이보다 적습니다.<br>
+    · <b>매출</b>은 할인 후 상품 금액 기준이며 배송비와 취소·반품 건은 포함하지 않았습니다. <b>객단가</b> = 매출 ÷ 주문 수.<br>
+    · 채널 수수료율(스마트스토어 5.6%, 쿠팡 10.8%, 자사몰 3.3%, 카카오 선물하기 15%)과 상품 원가는 원본 파일의 가정값입니다.<br>
+    · 원본: 쇼핑몰_매출정리_2026_9-11월.xlsx (주문내역 788줄, 이 중 집계 대상 753줄 · 주문 604건)
+  </p>
+</div>
+<div id="tip"></div>
+
+<script>
+const DATA = {"monthly": {"9월": {"rev": 9095300, "orders": 202, "qty": 297, "fee": 770332, "cost": 3697900, "margin": 4627068, "disc": 105700, "cancel": 418000, "new": 145, "rep": 57}, "10월": {"rev": 7776950, "orders": 194, "qty": 286, "fee": 598466, "cost": 3169900, "margin": 4008584, "disc": 173050, "cancel": 364400, "new": 120, "rep": 74}, "11월": {"rev": 9225800, "orders": 208, "qty": 328, "fee": 768366, "cost": 3776000, "margin": 4681434, "disc": 176200, "cancel": 392000, "new": 135, "rep": 73}}, "channel": {"스마트스토어": {"fee_rate": 0.056, "m": {"9월": 3311000, "10월": 3508250, "11월": 3830000}, "orders": 236, "rev": 10649250, "fee": 596355, "margin": 5658595, "cancel": 369400, "cancel_n": 11, "disc": 231750}, "쿠팡": {"fee_rate": 0.108, "m": {"9월": 2438000, "10월": 2095000, "11월": 3387000}, "orders": 198, "rev": 7920000, "fee": 855360, "margin": 3875540, "cancel": 407000, "cancel_n": 14, "disc": 0}, "자사몰": {"fee_rate": 0.033, "m": {"9월": 1541300, "10월": 1284700, "11월": 967800}, "orders": 86, "rev": 3793800, "fee": 125199, "margin": 2109301, "cancel": 173000, "cancel_n": 6, "disc": 223200}, "카카오 선물하기": {"fee_rate": 0.15, "m": {"9월": 1805000, "10월": 889000, "11월": 1041000}, "orders": 84, "rev": 3735000, "fee": 560250, "margin": 1673650, "cancel": 225000, "cancel_n": 4, "disc": 0}}, "product": {"TW-H4": {"name": "호텔 수건 40수 4장", "cat": "패브릭", "qty": 144, "rev": 4562800, "cost": 2217600, "margin": 1969873, "m": {"9월": 1333600, "10월": 1269200, "11월": 1960000}}, "CD-M3": {"name": "미니 캔들 3종 세트", "cat": "캔들", "qty": 66, "rev": 1236700, "cost": 462000, "margin": 671642, "m": {"9월": 361000, "10월": 359100, "11월": 516600}}, "DF-200": {"name": "시그니처 디퓨저 200ml", "cat": "디퓨저", "qty": 155, "rev": 4415150, "cost": 1736000, "margin": 2336038, "m": {"9월": 1718200, "10월": 1387450, "11월": 1309500}}, "HC-S3": {"name": "핸드크림 3종 세트", "cat": "바디", "qty": 54, "rev": 938500, "cost": 372600, "margin": 500367, "m": {"9월": 241000, "10월": 420300, "11월": 277200}}, "MG-2P": {"name": "스톤웨어 머그 2P", "cat": "주방", "qty": 61, "rev": 1416400, "cost": 628300, "margin": 682176, "m": {"9월": 517200, "10월": 637200, "11월": 262000}}, "GS-A": {"name": "향기 선물세트 (디퓨저+캔들)", "cat": "선물세트", "qty": 90, "rev": 4346350, "cost": 1782000, "margin": 2150674, "m": {"9월": 1799000, "10월": 764850, "11월": 1782500}}, "GS-P": {"name": "프리미엄 홈 선물세트", "cat": "선물세트", "qty": 36, "rev": 2818250, "cost": 1170000, "margin": 1400819, "m": {"9월": 1331100, "10월": 855150, "11월": 632000}}, "DF-R500": {"name": "디퓨저 리필 500ml", "cat": "디퓨저", "qty": 149, "rev": 3656000, "cost": 1281400, "margin": 2090519, "m": {"9월": 961500, "10월": 1279000, "11월": 1415500}}, "RS-250": {"name": "룸&패브릭 스프레이 250ml", "cat": "스프레이", "qty": 93, "rev": 1371500, "cost": 483600, "margin": 769843, "m": {"9월": 403500, "10월": 419500, "11월": 548500}}, "CD-220": {"name": "소이 캔들 220g", "cat": "캔들", "qty": 63, "rev": 1336400, "cost": 510300, "margin": 745135, "m": {"9월": 429200, "10월": 385200, "11월": 522000}}}, "weekly": {"2026-08-31": 2681600.0, "2026-09-07": 2390700.0, "2026-09-14": 2195500.0, "2026-09-21": 888700.0, "2026-09-28": 2173800.0, "2026-10-05": 2287800.0, "2026-10-12": 1361550.0, "2026-10-19": 1412000.0, "2026-10-26": 1527600.0, "2026-11-02": 1809300.0, "2026-11-09": 1747100.0, "2026-11-16": 1695600.0, "2026-11-23": 3271200.0, "2026-11-30": 655600.0}, "daily": {"2026-09-01": 202000.0, "2026-09-02": 767300.0, "2026-09-03": 748400.0, "2026-09-04": 202000.0, "2026-09-05": 456900.0, "2026-09-06": 305000.0, "2026-09-07": 515000.0, "2026-09-08": 380000.0, "2026-09-09": 494700.0, "2026-09-10": 280000.0, "2026-09-11": 313000.0, "2026-09-12": 187000.0, "2026-09-13": 221000.0, "2026-09-14": 381000.0, "2026-09-15": 498000.0, "2026-09-16": 318500.0, "2026-09-17": 208000.0, "2026-09-18": 502000.0, "2026-09-19": 102000.0, "2026-09-20": 186000.0, "2026-09-21": 227700.0, "2026-09-22": 24000.0, "2026-09-23": 244000.0, "2026-09-24": 156000.0, "2026-09-25": 32000.0, "2026-09-26": 61000.0, "2026-09-27": 144000.0, "2026-09-28": 275000.0, "2026-09-29": 485800.0, "2026-09-30": 178000.0, "2026-10-01": 294000.0, "2026-10-02": 252000.0, "2026-10-03": 360000.0, "2026-10-04": 329000.0, "2026-10-05": 525000.0, "2026-10-06": 235000.0, "2026-10-07": 301000.0, "2026-10-08": 206000.0, "2026-10-09": 198000.0, "2026-10-10": 196100.0, "2026-10-11": 626700.0, "2026-10-12": 228650.0, "2026-10-13": 228900.0, "2026-10-14": 209200.0, "2026-10-15": 213500.0, "2026-10-16": 176300.0, "2026-10-17": 167000.0, "2026-10-18": 138000.0, "2026-10-19": 313000.0, "2026-10-20": 324000.0, "2026-10-21": 151000.0, "2026-10-22": 75000.0, "2026-10-23": 177000.0, "2026-10-24": 229000.0, "2026-10-25": 143000.0, "2026-10-26": 381000.0, "2026-10-27": 305000.0, "2026-10-28": 169600.0, "2026-10-29": 285000.0, "2026-10-30": 311000.0, "2026-10-31": 29000.0, "2026-11-01": 47000.0, "2026-11-02": 256000.0, "2026-11-03": 233000.0, "2026-11-04": 257000.0, "2026-11-05": 312000.0, "2026-11-06": 115000.0, "2026-11-07": 257000.0, "2026-11-08": 379300.0, "2026-11-09": 266000.0, "2026-11-10": 269100.0, "2026-11-11": 320000.0, "2026-11-12": 201000.0, "2026-11-13": 351000.0, "2026-11-14": 266000.0, "2026-11-15": 74000.0, "2026-11-16": 88500.0, "2026-11-17": 273000.0, "2026-11-18": 175000.0, "2026-11-19": 174000.0, "2026-11-20": 277100.0, "2026-11-21": 355000.0, "2026-11-22": 353000.0, "2026-11-23": 350600.0, "2026-11-24": 309600.0, "2026-11-25": 701000.0, "2026-11-26": 392600.0, "2026-11-27": 480200.0, "2026-11-28": 846000.0, "2026-11-29": 191200.0, "2026-11-30": 655600.0}, "wh": {"1-2": 308000.0, "1-3": 673100.0, "1-4": 807600.0, "1-5": 534000.0, "1-6": 595050.0, "1-7": 723650.0, "2-2": 797000.0, "2-3": 676100.0, "2-5": 649300.0, "2-6": 928950.0, "2-7": 622300.0, "3-3": 556100.0, "3-4": 626400.0, "3-5": 336200.0, "3-6": 701000.0, "3-7": 829400.0, "4-0": 94000.0, "4-4": 531100.0, "4-7": 576300.0, "5-0": 233000.0, "5-1": 128500.0, "5-2": 265000.0, "5-3": 658400.0, "5-4": 567000.0, "5-5": 269000.0, "5-6": 592200.0, "5-7": 798900.0, "6-2": 438300.0, "6-3": 410200.0, "6-4": 477200.0, "6-5": 500000.0, "6-6": 732000.0, "0-0": 318200.0, "0-5": 773100.0, "0-6": 724300.0, "0-7": 1011050.0, "1-0": 126000.0, "2-4": 423650.0, "4-5": 667200.0, "4-6": 702000.0, "0-2": 345000.0, "0-3": 537700.0, "0-4": 738700.0, "4-2": 405000.0, "4-3": 411000.0, "6-7": 535500.0, "3-0": 105000.0, "3-2": 278000.0, "6-0": 25000.0, "2-1": 131000.0, "3-1": 113400.0, "2-0": 58000.0, "6-1": 19000.0, "0-1": 15000.0}, "wd_orders": {"1": 94, "2": 88, "3": 89, "4": 78, "5": 80, "6": 69, "0": 106}, "region": {"경기": {"rev": 6456400, "orders": 154}, "서울": {"rev": 6648950, "orders": 144}, "충남": {"rev": 1221800, "orders": 27}, "부산": {"rev": 1595400, "orders": 40}, "제주": {"rev": 282000, "orders": 7}, "경남": {"rev": 1681400, "orders": 41}, "인천": {"rev": 1294100, "orders": 34}, "울산": {"rev": 333800, "orders": 9}, "충북": {"rev": 962800, "orders": 20}, "강원": {"rev": 735000, "orders": 13}, "전북": {"rev": 670000, "orders": 18}, "대전": {"rev": 633650, "orders": 15}, "경북": {"rev": 968250, "orders": 21}, "대구": {"rev": 977300, "orders": 24}, "전남": {"rev": 567200, "orders": 16}, "광주": {"rev": 769200, "orders": 15}, "세종": {"rev": 300800, "orders": 6}}, "member": {"신규": {"rev": 17423550, "orders": 400}, "재구매": {"rev": 8674500, "orders": 204}}, "status": {"구매확정": 663, "배송완료": 42, "배송중": 48, "취소": 27, "반품": 8}, "option": {"그레이": {"qty": 47, "rev": 1491600}, "화이트머스크": {"qty": 154, "rev": 4271800}, "아이보리": {"qty": 25, "rev": 584000}, "베이지": {"qty": 47, "rev": 1488800}, "우디앰버": {"qty": 115, "rev": 3488700}, "블랙체리": {"qty": 139, "rev": 4291000}, "라벤더": {"qty": 107, "rev": 2558400}, "코튼": {"qty": 35, "rev": 515500}, "화이트": {"qty": 50, "rev": 1582400}, "차콜": {"qty": 36, "rev": 832400}}};
+const PRODINFO = {"DF-200": 29000, "DF-R500": 25000, "CD-220": 22000, "CD-M3": 19000, "RS-250": 15000, "HC-S3": 18000, "TW-H4": 32000, "MG-2P": 24000, "GS-A": 49000, "GS-P": 79000};
+const M = ['9월','10월','11월'];
+const CH = ['스마트스토어','쿠팡','자사몰','카카오 선물하기'];
+const CHC = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
+
+// ---------- helpers ----------
+const won = v => Math.round(v).toLocaleString('ko-KR') + '원';
+const man = v => {const m=v/10000; return (m>=100? Math.round(m).toLocaleString('ko-KR') : (Math.round(m*10)/10).toLocaleString('ko-KR')) + '만';};
+const pct = (v,d=1) => (v*100).toFixed(d) + '%';
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tipAttr = (title, rows) => `data-tip="${esc(JSON.stringify([title,rows]))}"`;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function niceMax(v, n=4){const raw=v/n, p=Math.pow(10,Math.floor(Math.log10(raw))); const s=[1,2,2.5,5,10].find(s=>s*p>=raw)*p; return {max:s*n, step:s};}
+function W(el){return Math.max(300, el.clientWidth);}
+// rounded-top bar path (4px data-end at the top, square at the baseline)
+function barPath(x,y,w,h,r=4){ if(h<=0) return ''; r=Math.min(r,w/2,h); return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; }
+function hbarPath(x,y,w,h,r=4){ if(w<=0) return ''; r=Math.min(r,h/2,w); return `M${x},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x}Z`; }
+
+// ---------- tooltip ----------
+const tip = document.getElementById('tip');
+function showTip(e, data){
+  const [t, rows] = data;
+  tip.innerHTML = `<div class="t">${esc(t)}</div>` + rows.map(r=>`<div class="r"><span>${r[2]?`<i class="sw" style="background:${r[2]}"></i>`:''}${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('');
+  tip.style.opacity = 1;
+  const pad=14, tw=tip.offsetWidth, th=tip.offsetHeight;
+  let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+tw>innerWidth-8) x=e.clientX-tw-pad;
+  if(y+th>innerHeight-8) y=e.clientY-th-pad;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+}
+document.addEventListener('mousemove', e=>{
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if(el){ showTip(e, JSON.parse(el.getAttribute('data-tip'))); }
+  else if(!e.target.closest('.line-hit')) tip.style.opacity=0;
+});
+
+// ---------- derived numbers ----------
+const mon = DATA.monthly;
+const tot = Object.values(mon).reduce((a,m)=>{for(const k in m)a[k]=(a[k]||0)+m[k];return a;},{});
+const aov = m => m.rev/m.orders;
+const cancelRate = m => m.cancel/(m.rev+m.cancel);
+const chg = (a,b) => (b-a)/a;
+
+// ---------- KPI tiles ----------
+function deltaHtml(cur, prev, isRate=false, goodUp=true){
+  const d = isRate ? (cur-prev) : chg(prev,cur);
+  const up = d>=0, good = goodUp?up:!up;
+  const txt = isRate ? `${up?'▲':'▼'} ${Math.abs(d*100).toFixed(1)}%p` : `${up?'▲':'▼'} ${Math.abs(d*100).toFixed(1)}%`;
+  return `<span class="delta ${good?'up':'down'}">${txt}</span>`;
+}
+const n=mon['11월'], o=mon['10월'];
+const kpis = [
+  ['3개월 매출', man(tot.rev), '원', `11월 ${man(n.rev)}원 · 10월 대비 ${deltaHtml(n.rev,o.rev)}`],
+  ['3개월 마진', man(tot.margin), '원', `마진율 ${pct(tot.margin/tot.rev)} · 11월 ${deltaHtml(n.margin,o.margin)}`],
+  ['주문 수', tot.orders.toLocaleString('ko-KR'), '건', `판매 ${tot.qty.toLocaleString('ko-KR')}개 · 11월 ${deltaHtml(n.orders,o.orders)}`],
+  ['객단가 (주문 1건당)', Math.round(tot.rev/tot.orders).toLocaleString('ko-KR'), '원', `11월 ${Math.round(aov(n)).toLocaleString('ko-KR')}원 ${deltaHtml(aov(n),aov(o))}`],
+  ['취소·반품률', pct(cancelRate(tot)), '', `${man(tot.cancel)}원 · 11월 ${pct(cancelRate(n))} ${deltaHtml(cancelRate(n),cancelRate(o),true,false)}`],
+];
+document.getElementById('kpis').innerHTML = kpis.map(k=>`<div class="card kpi"><div class="label">${k[0]}</div><div class="val">${k[1]}<small>${k[2]}</small></div><div class="foot">${k[3]}</div></div>`).join('');
+
+// ---------- insights ----------
+const ch = DATA.channel;
+const chRate = c => c.margin/c.rev;
+const prods = Object.entries(DATA.product).map(([code,p])=>({code,...p})).sort((a,b)=>b.rev-a.rev);
+const byMarginRate = [...prods].sort((a,b)=>b.margin/b.rev - a.margin/a.rev);
+const repShare = m => m.rep/(m.new+m.rep);
+const cancelBy = Object.fromEntries(CH.map(k=>[k, ch[k].cancel/(ch[k].rev+ch[k].cancel)]));
+const worstCancel = CH.reduce((a,b)=>cancelBy[a]>cancelBy[b]?a:b);
+const regs = Object.entries(DATA.region).sort((a,b)=>b[1].rev-a[1].rev);
+const capital = ['서울','경기','인천'].reduce((s,k)=>s+DATA.region[k].rev,0);
+const ins = [
+  ['📈', `<b>11월 매출이 3개월 중 가장 높습니다.</b> 10월에 ${man(o.rev)}원으로 9월보다 ${pct(-chg(mon['9월'].rev,o.rev))} 줄었다가, 11월에 ${man(n.rev)}원으로 ${pct(chg(o.rev,n.rev))} 회복했습니다.`],
+  ['💰', `<b>팔면 절반쯤 남습니다.</b> 매출 100원 중 원가 ${Math.round(tot.cost/tot.rev*100)}원, 수수료 ${Math.round(tot.fee/tot.rev*100)}원을 빼면 약 ${Math.round(tot.margin/tot.rev*100)}원이 마진입니다 (광고·택배·포장비는 빼기 전).`],
+  ['🏪', `<b>스마트스토어가 매출의 ${pct(ch['스마트스토어'].rev/tot.rev,0)}를 차지하고 매달 늘었습니다.</b> 쿠팡은 11월에 10월보다 ${pct(chg(ch['쿠팡'].m['10월'],ch['쿠팡'].m['11월']),0)} 급증했습니다.`],
+  ['⚠️', `<b>자사몰 매출이 매달 줄고 있습니다.</b> 9월 ${man(ch['자사몰'].m['9월'])}원 → 11월 ${man(ch['자사몰'].m['11월'])}원 (${pct(chg(ch['자사몰'].m['9월'],ch['자사몰'].m['11월']),0)}). 수수료가 가장 낮아 마진율은 ${pct(chRate(ch['자사몰']))}로 채널 중 가장 높은 곳입니다.`],
+  ['🎁', `<b>카카오 선물하기는 9월에 ${man(ch['카카오 선물하기'].m['9월'])}원이었다가 10월에 절반 수준(${man(ch['카카오 선물하기'].m['10월'])}원)으로 줄었습니다.</b> 수수료가 15%로 가장 높아 마진율도 ${pct(chRate(ch['카카오 선물하기']))}로 가장 낮습니다.`],
+  ['🛁', `<b>매출 1위는 ${prods[0].name}(${man(prods[0].rev)}원)이지만, 마진율은 ${pct(prods[0].margin/prods[0].rev)}로 상품 중 가장 낮습니다.</b> 마진율 1위는 ${byMarginRate[0].name}(${pct(byMarginRate[0].margin/byMarginRate[0].rev)})입니다.`],
+  ['🔁', `<b>재구매 고객 비중이 늘었습니다.</b> 주문 중 재구매 비율이 9월 ${pct(repShare(mon['9월']),0)} → 10월 ${pct(repShare(mon['10월']),0)} → 11월 ${pct(repShare(mon['11월']),0)}입니다.`],
+  ['📍', `<b>수도권(서울·경기·인천)이 매출의 ${pct(capital/tot.rev,0)}입니다.</b> 취소·반품률은 ${worstCancel}가 ${pct(cancelBy[worstCancel])}로 가장 높습니다.`],
+];
+document.getElementById('insights').innerHTML = ins.map(i=>`<li><span class="ic">${i[0]}</span><span>${i[1]}</span></li>`).join('');
+
+// ---------- axis helper ----------
+function yAxis(x0,x1,y,h,max,step,fmt){
+  let s='';
+  for(let v=0; v<=max+1e-6; v+=step){
+    const yy = y + h - v/max*h;
+    s += `<line x1="${x0}" x2="${x1}" y1="${yy}" y2="${yy}" style="stroke:${v===0?'var(--axis)':'var(--grid)'}" stroke-width="1"/>`;
+    s += `<text x="${x0-8}" y="${yy+4}" text-anchor="end" font-size="11" style="fill:var(--ink2)">${fmt(v)}</text>`;
+  }
+  return s;
+}
+
+// ---------- charts ----------
+function chartMonth(){
+  const el=document.getElementById('c-month'), w=W(el), h=280, L=48, R=8, T=16, B=28, ph=h-T-B, pw=w-L-R;
+  const {max,step}=niceMax(Math.max(...M.map(m=>mon[m].rev)));
+  let s=yAxis(L,w-R,T,ph,max,step,v=>v===0?'0':(v/1e4).toLocaleString()+'만');
+  const bw=Math.min(84,pw/3*0.5);
+  M.forEach((m,i)=>{
+    const d=mon[m], cx=L+pw*(i+.5)/3, x=cx-bw/2;
+    const segs=[['상품 원가',d.cost,'var(--s3)'],['채널 수수료',d.fee,'var(--s2)'],['마진',d.margin,'var(--s1)']];
+    let base=T+ph;
+    segs.forEach((sg,j)=>{
+      const hh=sg[1]/max*ph, top=j===2;
+      const y=base-hh;
+      const gap = j>0?2:0;
+      s += top ? `<path d="${barPath(x,y,bw,hh-gap)}" style="fill:${sg[2]}"/>` : `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0,hh-gap)}" style="fill:${sg[2]}"/>`;
+      base=y;
+    });
+    s += `<text x="${cx}" y="${base-8}" text-anchor="middle" font-size="12.5" font-weight="650" style="fill:var(--ink)">${man(d.rev)}</text>`;
+    s += `<text x="${cx}" y="${h-8}" text-anchor="middle" font-size="12" style="fill:var(--ink2)">${m}</text>`;
+    s += `<rect class="hit" x="${cx-pw/6}" y="${T}" width="${pw/3}" height="${ph}" fill="transparent" ${tipAttr(`2026년 ${m}`, [['매출',won(d.rev)],['마진',`${won(d.margin)} (${pct(d.margin/d.rev)})`,css('--s1')],['채널 수수료',won(d.fee),css('--s2')],['상품 원가',won(d.cost),css('--s3')],['주문 수',d.orders+'건'],['객단가',won(aov(d))]])}/>`;
+  });
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="월별 매출 구성 막대 차트">${s}</svg>`;
+}
+
+function chartDaily(){
+  const el=document.getElementById('c-daily'), w=W(el), h=280, L=48, R=8, T=16, B=28, ph=h-T-B, pw=w-L-R;
+  const days=Object.keys(DATA.daily).sort();
+  // fill missing days with 0
+  const all=[]; let d0=new Date(days[0]+'T00:00:00'), d1=new Date(days[days.length-1]+'T00:00:00');
+  for(let d=new Date(d0); d<=d1; d.setDate(d.getDate()+1)){const k=d.toISOString().slice(0,10); const k2=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; all.push([k2, DATA.daily[k2]||0, d.getDay()]);}
+  const ma=all.map((_,i)=>{const sl=all.slice(Math.max(0,i-6),i+1); return sl.length<7?null:sl.reduce((a,b)=>a+b[1],0)/7;});
+  const {max,step}=niceMax(Math.max(...all.map(a=>a[1])));
+  let s=yAxis(L,w-R,T,ph,max,step,v=>v===0?'0':(v/1e4).toLocaleString()+'만');
+  const n=all.length, slot=pw/n, bw=Math.max(1.5,slot-2);
+  all.forEach((a,i)=>{const hh=a[1]/max*ph; s+=`<path d="${barPath(L+i*slot+(slot-bw)/2,T+ph-hh,bw,hh,Math.min(2,bw/2))}" style="fill:var(--s1);opacity:.32"/>`;});
+  const pts=ma.map((v,i)=>v==null?null:[L+(i+.5)*slot, T+ph-v/max*ph]);
+  let dstr=''; pts.forEach(p=>{if(p) dstr+=(dstr?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1);});
+  s+=`<path d="${dstr}" fill="none" style="stroke:var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // month ticks
+  all.forEach((a,i)=>{ if(a[0].endsWith('-01')){ const x=L+i*slot; s+=`<line x1="${x}" x2="${x}" y1="${T+ph}" y2="${T+ph+5}" style="stroke:var(--axis)"/><text x="${x+3}" y="${h-8}" font-size="12" style="fill:var(--ink2)">${+a[0].slice(5,7)}월</text>`; }});
+  s+=`<line id="dx" x1="0" x2="0" y1="${T}" y2="${T+ph}" style="stroke:var(--ink2);opacity:0" stroke-width="1"/><circle id="dc" r="4.5" cx="0" cy="0" style="fill:var(--s1);stroke:var(--surface);opacity:0" stroke-width="2"/>`;
+  s+=`<rect class="line-hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="일별 매출과 7일 평균 추이">${s}</svg>`;
+  const svg=el.querySelector('svg'), hit=svg.querySelector('.line-hit'), vx=svg.querySelector('#dx'), vc=svg.querySelector('#dc');
+  const WD='일월화수목금토';
+  hit.addEventListener('mousemove',e=>{
+    const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)*w/r.width;
+    const i=Math.max(0,Math.min(n-1,Math.floor((x-L)/slot))), a=all[i], cx=L+(i+.5)*slot;
+    vx.setAttribute('x1',cx); vx.setAttribute('x2',cx); vx.style.opacity=.5;
+    if(ma[i]!=null){vc.setAttribute('cx',cx); vc.setAttribute('cy',T+ph-ma[i]/max*ph); vc.style.opacity=1;} else vc.style.opacity=0;
+    showTip(e,[`${+a[0].slice(5,7)}월 ${+a[0].slice(8)}일 (${WD[a[2]]})`,[['일 매출',won(a[1])],['7일 평균',ma[i]==null?'—':won(ma[i]),css('--s1')]]]);
+  });
+  hit.addEventListener('mouseleave',()=>{vx.style.opacity=0; vc.style.opacity=0; tip.style.opacity=0;});
+}
+
+function chartChannel(){
+  document.getElementById('lg-ch').innerHTML = CH.map((c,i)=>`<span><i style="background:${CHC[i]}"></i>${c}</span>`).join('');
+  const el=document.getElementById('c-ch'), w=W(el), h=296, L=48, R=8, T=16, B=44, ph=h-T-B, pw=w-L-R;
+  const {max,step}=niceMax(Math.max(...CH.flatMap(c=>M.map(m=>ch[c].m[m]))));
+  let s=yAxis(L,w-R,T,ph,max,step,v=>v===0?'0':(v/1e4).toLocaleString()+'만');
+  const gw=pw/CH.length, bw=Math.min(26,(gw*0.7)/3-2);
+  // group by channel, bars = months (shade by month: opacity) -- color = channel identity
+  CH.forEach((c,ci)=>{
+    const gx=L+gw*ci+gw/2, start=gx-(bw*3+4)/2;
+    M.forEach((m,mi)=>{
+      const v=ch[c].m[m], hh=v/max*ph, x=start+mi*(bw+2);
+      s+=`<path d="${barPath(x,T+ph-hh,bw,hh)}" style="fill:${CHC[ci]};opacity:${[.45,.7,1][mi]}" />`;
+      s+=`<text x="${x+bw/2}" y="${T+ph+14}" text-anchor="middle" font-size="10" style="fill:var(--ink2)">${m.replace('월','')}</text>`;
+      s+=`<rect class="hit" x="${x-1}" y="${T}" width="${bw+2}" height="${ph}" fill="transparent" ${tipAttr(`${c} · ${m}`,[['매출',won(v),css(['--s1','--s2','--s3','--s4'][ci])], ...(mi>0?[['전월 대비',(chg(ch[c].m[M[mi-1]],v)>=0?'+':'')+pct(chg(ch[c].m[M[mi-1]],v))]]:[])])}/>`;
+    });
+    s+=`<text x="${gx}" y="${T+ph+34}" text-anchor="middle" font-size="12" style="fill:var(--ink)">${c}</text>`;
+  });
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="채널별 월 매출 막대 차트">${s}</svg><div style="font-size:11.5px;color:var(--ink2);margin-top:4px">각 채널 안의 막대 3개는 왼쪽부터 9월·10월·11월 (진할수록 최근)</div>`;
+}
+
+function chartChMargin(){
+  const el=document.getElementById('c-chm'), w=W(el), rowH=44, L=112, R=12, T=4, h=T+rowH*CH.length+22, pw=w-L-R;
+  const rows=[...CH].sort((a,b)=>chRate(ch[b])-chRate(ch[a]));
+  let s='';
+  [0,25,50,75,100].forEach(v=>{const x=L+v/100*pw; s+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${h-20}" style="stroke:var(--grid)"/><text x="${x}" y="${h-4}" text-anchor="middle" font-size="11" style="fill:var(--ink2)">${v}원</text>`;});
+  rows.forEach((c,i)=>{
+    const d=ch[c], cost=d.rev-d.fee-d.margin, y=T+i*rowH+10, bh=22;
+    const parts=[['마진',d.margin,'var(--s1)','--s1'],['채널 수수료',d.fee,'var(--s2)','--s2'],['상품 원가',cost,'var(--s3)','--s3']];
+    let x=L;
+    parts.forEach((p,j)=>{const ww=p[1]/d.rev*pw; s+=`<rect x="${x}" y="${y}" width="${Math.max(0,ww-(j<2?2:0))}" height="${bh}" rx="${j===0?0:0}" style="fill:${p[2]}"/>`; x+=ww;});
+    s+=`<text x="${L+6}" y="${y+15.5}" font-size="12" font-weight="650" fill="#fff">${Math.round(d.margin/d.rev*100)}원</text>`;
+    s+=`<text x="${L-10}" y="${y+15.5}" text-anchor="end" font-size="12.5" style="fill:var(--ink)">${c}</text>`;
+    s+=`<rect class="hit" x="0" y="${y-8}" width="${w}" height="${bh+16}" fill="transparent" ${tipAttr(c,[['수수료율',pct(d.fee_rate)],['마진',`${won(d.margin)} (${pct(d.margin/d.rev)})`,css('--s1')],['채널 수수료',`${won(d.fee)} (${pct(d.fee/d.rev)})`,css('--s2')],['상품 원가',`${won(cost)} (${pct(cost/d.rev)})`,css('--s3')]])}/>`;
+  });
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="채널별 매출 100원당 마진">${s}</svg>`;
+}
+
+function tableChannel(){
+  const rows=CH.map((c,i)=>{const d=ch[c]; const g=chg(d.m['9월'],d.m['11월']);
+    return `<tr><td><i class="sw" style="background:${CHC[i]}"></i>${c}</td><td>${won(d.rev)}</td><td>${pct(d.rev/tot.rev)}</td><td>${d.orders}건</td><td>${won(d.rev/d.orders)}</td><td>${pct(d.fee_rate)}</td><td>${pct(d.margin/d.rev)}</td><td>${pct(cancelBy[c])}</td><td><span class="delta ${g>=0?'up':'down'}">${g>=0?'▲':'▼'} ${pct(Math.abs(g),0)}</span></td></tr>`;}).join('');
+  document.getElementById('t-ch').innerHTML=`<thead><tr><th>채널</th><th>3개월 매출</th><th>매출 비중</th><th>주문 수</th><th>객단가</th><th>수수료율</th><th>마진율</th><th>취소·반품률</th><th>9월→11월</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>합계</b></td><td><b>${won(tot.rev)}</b></td><td>100%</td><td>${tot.orders}건</td><td>${won(tot.rev/tot.orders)}</td><td>—</td><td>${pct(tot.margin/tot.rev)}</td><td>${pct(cancelRate(tot))}</td><td>${(chg(mon['9월'].rev,mon['11월'].rev)>=0?'▲ ':'▼ ')+pct(Math.abs(chg(mon['9월'].rev,mon['11월'].rev)),0)}</td></tr></tfoot>`;
+}
+
+function hbars(elId, items, opt={}){
+  // items: [label, value, tipRows, rightText]
+  const el=document.getElementById(elId), w=W(el), rowH=opt.rowH||30, L=opt.L||150, R=opt.R||110, h=rowH*items.length+4, pw=w-L-R;
+  const max=Math.max(...items.map(i=>i[1]));
+  let s='';
+  items.forEach((it,i)=>{
+    const y=i*rowH+4, bh=Math.min(16,rowH-10), ww=it[1]/max*pw, color=opt.color||'var(--s1)';
+    s+=`<text x="${L-10}" y="${y+bh/2+4.5}" text-anchor="end" font-size="12.5" style="fill:var(--ink)">${esc(it[0])}</text>`;
+    s+=`<path d="${hbarPath(L,y,ww,bh)}" style="fill:${color}"/>`;
+    s+=`<text x="${L+ww+8}" y="${y+bh/2+4.5}" font-size="12" style="fill:var(--ink2)">${it[3]}</text>`;
+    s+=`<rect class="hit" x="0" y="${y-4}" width="${w}" height="${rowH}" fill="transparent" ${tipAttr(it[0],it[2])}/>`;
+  });
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${opt.label||''}">${s}</svg>`;
+}
+
+function chartProd(){
+  hbars('c-prod', prods.map(p=>[p.name, p.rev, [['카테고리',p.cat],['매출',won(p.rev)],['판매 수량',p.qty+'개'],['마진',won(p.margin)],['마진율',pct(p.margin/p.rev)],['9월 · 10월 · 11월',[p.m['9월'],p.m['10월'],p.m['11월']].map(man).join(' · ')]], `${man(p.rev)} · <tspan style="fill:var(--ink);font-weight:650">${pct(p.margin/p.rev,0)}</tspan>`]), {L:Math.min(190,W(document.getElementById('c-prod'))*0.42), R:96, rowH:32, label:'상품별 매출'});
+}
+function chartCat(){
+  const cats={}; prods.forEach(p=>{cats[p.cat]=cats[p.cat]||{rev:0,margin:0,qty:0}; cats[p.cat].rev+=p.rev; cats[p.cat].margin+=p.margin; cats[p.cat].qty+=p.qty;});
+  const items=Object.entries(cats).sort((a,b)=>b[1].rev-a[1].rev).map(([k,v])=>[k,v.rev,[['매출',won(v.rev)],['매출 비중',pct(v.rev/tot.rev)],['판매 수량',v.qty+'개'],['마진율',pct(v.margin/v.rev)]],`${man(v.rev)} · ${pct(v.rev/tot.rev,0)}`]);
+  hbars('c-cat', items, {L:80, R:100, rowH:28, label:'카테고리별 매출'});
+}
+function chartOpt(){
+  const items=Object.entries(DATA.option).sort((a,b)=>b[1].qty-a[1].qty).map(([k,v])=>[k,v.qty,[['판매 수량',v.qty+'개'],['매출',won(v.rev)]],`${v.qty}개`]);
+  hbars('c-opt', items, {L:90, R:50, rowH:26, color:'var(--s2)', label:'옵션별 판매 수량'});
+}
+
+function chartMember(){
+  const el=document.getElementById('c-mem'), w=W(el), rowH=46, L=44, R=10, h=rowH*3+22, pw=w-L-R;
+  let s='';
+  [0,50,100].forEach(v=>{const x=L+v/100*pw; s+=`<text x="${x}" y="${h-4}" text-anchor="${v===0?'start':v===100?'end':'middle'}" font-size="11" style="fill:var(--ink2)">${v}%</text>`;});
+  M.forEach((m,i)=>{
+    const d=mon[m], t=d.new+d.rep, y=i*rowH+8, bh=24, w1=d.new/t*pw;
+    s+=`<text x="${L-8}" y="${y+16}" text-anchor="end" font-size="12.5" style="fill:var(--ink)">${m}</text>`;
+    s+=`<rect x="${L}" y="${y}" width="${w1-2}" height="${bh}" style="fill:var(--s1)"/><rect x="${L+w1}" y="${y}" width="${pw-w1}" height="${bh}" style="fill:var(--s2)"/>`;
+    s+=`<text x="${L+6}" y="${y+16}" font-size="12" font-weight="600" fill="#fff">${d.new}건</text><text x="${L+pw-6}" y="${y+16}" text-anchor="end" font-size="12" font-weight="600" fill="#fff">${d.rep}건 (${pct(d.rep/t,0)})</text>`;
+    s+=`<rect class="hit" x="0" y="${y-6}" width="${w}" height="${bh+12}" fill="transparent" ${tipAttr(m+' 주문',[['신규',`${d.new}건 (${pct(d.new/t)})`,css('--s1')],['재구매',`${d.rep}건 (${pct(d.rep/t)})`,css('--s2')]])}/>`;
+  });
+  const mm=DATA.member;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="월별 신규 재구매 주문 비중">${s}</svg><div style="font-size:12.5px;color:var(--ink2);margin-top:10px">3개월 객단가 — 신규 ${won(mm['신규'].rev/mm['신규'].orders)} · 재구매 ${won(mm['재구매'].rev/mm['재구매'].orders)}</div>`;
+}
+
+function chartRegion(){
+  const top=regs.slice(0,8), rest=regs.slice(8);
+  const items=top.map(([k,v])=>[k,v.rev,[['매출',won(v.rev)],['매출 비중',pct(v.rev/tot.rev)],['주문 수',v.orders+'건']],pct(v.rev/tot.rev,0)]);
+  const rr=rest.reduce((a,[k,v])=>({rev:a.rev+v.rev,orders:a.orders+v.orders}),{rev:0,orders:0});
+  items.push(['기타 '+rest.length+'곳',rr.rev,[['포함 지역',rest.map(r=>r[0]).join(', ')],['매출',won(rr.rev)],['주문 수',rr.orders+'건']],pct(rr.rev/tot.rev,0)]);
+  hbars('c-reg', items, {L:58, R:40, rowH:25, label:'지역별 매출'});
+}
+
+function chartHeat(){
+  const el=document.getElementById('c-heat'), w=W(el), L=30, T=22, R=4;
+  const days=[0,1,2,3,4,5,6], dn='월화수목금토일', bands=[0,1,2,3,4,5,6,7], bn=['0~3시','3~6','6~9','9~12','12~15','15~18','18~21','21~24'];
+  const cw=(w-L-R)/7, chh=24, h=T+chh*8+4;
+  const vals=days.flatMap(d=>bands.map(b=>DATA.wh[`${d}-${b}`]||0)), max=Math.max(...vals);
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+  const ramp = dark ? ['#202020','#14325a','#1b4f93','#2370cd','#519ced','#9dc8f7'] : ['#f3f6fa','#cce3fd','#9dc8f7','#519ced','#2370cd','#0e3d7e'];
+  const col=v=>{ if(v===0) return ramp[0]; const t=v/max*(ramp.length-2); return ramp[1+Math.min(ramp.length-2,Math.round(t))]; };
+  let s='';
+  days.forEach((d,i)=>{s+=`<text x="${L+cw*(i+.5)}" y="14" text-anchor="middle" font-size="12" style="fill:var(--ink2)">${dn[i]}</text>`;});
+  bands.forEach((b,j)=>{
+    s+=`<text x="${L-6}" y="${T+chh*j+chh/2+4}" text-anchor="end" font-size="10.5" style="fill:var(--ink2)">${[0,6,12,18].includes(b*3)?b*3+'시':''}</text>`;
+    days.forEach((d,i)=>{const v=DATA.wh[`${d}-${b}`]||0;
+      s+=`<rect x="${L+cw*i+1}" y="${T+chh*j+1}" width="${cw-2}" height="${chh-2}" rx="3" style="fill:${col(v)}" ${tipAttr(`${dn[i]}요일 ${bn[b].includes('시')?bn[b]:bn[b]+'시'}`,[['매출',won(v)]])}/>`;});
+  });
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="요일 시간대별 매출 히트맵">${s}</svg>`;
+  // peak
+  let best=null; days.forEach(d=>bands.forEach(b=>{const v=DATA.wh[`${d}-${b}`]||0; if(!best||v>best[2]) best=[d,b,v];}));
+  const wdo=DATA.wd_orders, wkd=[0,1,2,3,4].reduce((a,k)=>a+(wdo[k]||0),0)/5, wke=((wdo[5]||0)+(wdo[6]||0))/2;
+  el.insertAdjacentHTML('beforeend',`<div style="font-size:12.5px;color:var(--ink2);margin-top:8px">가장 많이 팔린 칸: <b style="color:var(--ink)">${dn[best[0]]}요일 ${bn[best[1]].includes('시')?bn[best[1]]:bn[best[1]]+'시'}</b>. 요일 평균 주문 수는 평일 ${wkd.toFixed(0)}건, 주말 ${wke.toFixed(0)}건으로 평일에 더 많이 주문합니다.</div>`);
+}
+
+function tables(){
+  const r=(label,f)=>`<tr><td>${label}</td>${M.map(m=>`<td>${f(mon[m])}</td>`).join('')}<td><b>${f(tot)}</b></td></tr>`;
+  document.getElementById('t-month').innerHTML=`<thead><tr><th>항목</th>${M.map(m=>`<th>${m}</th>`).join('')}<th>3개월 합계</th></tr></thead><tbody>
+    ${r('매출',d=>won(d.rev))}${r('주문 수',d=>d.orders+'건')}${r('판매 수량',d=>d.qty+'개')}${r('객단가',d=>won(d.rev/d.orders))}
+    ${r('채널 수수료',d=>won(d.fee))}${r('상품 원가',d=>won(d.cost))}${r('마진',d=>won(d.margin))}${r('마진율',d=>pct(d.margin/d.rev))}
+    ${r('할인 금액',d=>won(d.disc))}${r('취소·반품 금액',d=>won(d.cancel))}${r('취소·반품률',d=>pct(cancelRate(d)))}${r('재구매 주문 비중',d=>pct(d.rep/(d.new+d.rep)))}</tbody>`;
+  document.getElementById('t-prod').innerHTML=`<thead><tr><th>상품</th><th>카테고리</th><th>판매가</th><th>판매 수량</th><th>9월</th><th>10월</th><th>11월</th><th>3개월 매출</th><th>마진</th><th>마진율</th></tr></thead><tbody>${prods.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.cat}</td><td>${won(PRODINFO[p.code])}</td><td>${p.qty}개</td>${M.map(m=>`<td>${won(p.m[m])}</td>`).join('')}<td><b>${won(p.rev)}</b></td><td>${won(p.margin)}</td><td>${pct(p.margin/p.rev)}</td></tr>`).join('')}</tbody>`;
+}
+
+function renderAll(){chartMonth();chartDaily();chartChannel();chartChMargin();chartProd();chartCat();chartOpt();chartMember();chartRegion();chartHeat();}
+tableChannel(); tables(); renderAll();
+let rt; addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(renderAll,120);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
+</script>
+</body>
+</html>
